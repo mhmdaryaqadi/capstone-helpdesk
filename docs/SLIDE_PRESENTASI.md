@@ -2,7 +2,7 @@
 
 ## Slide 1: SiTriage Layanan Akademik
 - **Subjudul:** Sistem Triase Tiket, Pencarian SOP, & Draf Balasan Layanan Mahasiswa Berbasis GenAI
-- **Penyusun:** Muhammad Arya Alqadi (4524210058)
+- **Penyusun:** Muhammad Arya Alqadi (4524210058) — Teknik Informatika (Semester 5), Universitas Pancasila
 - **Mata Kuliah:** Prompt Engineering for Generative AI — Modul 14
 
 ## Slide 2: Masalah & Konteks Nyata

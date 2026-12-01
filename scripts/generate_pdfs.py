@@ -1,10 +1,4 @@
-"""Generator 4 berkas PDF rapi sesuai Bagian K panduan Capstone Modul 14.
-
-Fitur:
-- Merender tabel Markdown menjadi tabel PDF asli (bukan teks pipa mentah).
-- Merender Slide Showcase dalam format landscape 16:9 yang terstruktur per slide.
-- Menambahkan header, footer nomor halaman, dan penamaan NIM_NamaSingkat_JenisBerkas.pdf.
-"""
+"""Generator seluruh berkas PDF rapi sesuai Bagian K panduan Capstone Modul 14."""
 
 import json
 from pathlib import Path
@@ -19,6 +13,7 @@ OUT_DIR.mkdir(exist_ok=True)
 NIM = "4524210058"
 NAMA_SINGKAT = "AryaAlqadi"
 NAMA_LENGKAP = "Muhammad Arya Alqadi"
+PRODI_KAMPUS = "Teknik Informatika (Semester 5) - Universitas Pancasila"
 
 
 def _clean_text(text: str) -> str:
@@ -60,9 +55,16 @@ class DocumentPDF(FPDF):
 
     def header(self) -> None:
         self.set_font(self.font_family_name, "", 8.5)
-        self.set_text_color(100, 100, 100)
-        self.cell(0, 6, f"{self.doc_subtitle} | {NAMA_LENGKAP} ({NIM})", align="R", new_x="LMARGIN", new_y="NEXT")
-        self.set_draw_color(210, 210, 210)
+        self.set_text_color(100, 105, 115)
+        self.cell(
+            0,
+            6,
+            f"{self.doc_subtitle} | {NAMA_LENGKAP} ({NIM}) - {PRODI_KAMPUS}",
+            align="R",
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        self.set_draw_color(215, 220, 228)
         self.line(10, self.get_y(), 200, self.get_y())
         self.ln(3)
         self.set_text_color(20, 20, 20)
@@ -70,8 +72,35 @@ class DocumentPDF(FPDF):
     def footer(self) -> None:
         self.set_y(-12)
         self.set_font(self.font_family_name, "", 8.5)
-        self.set_text_color(110, 110, 110)
+        self.set_text_color(110, 115, 125)
         self.cell(0, 6, f"Halaman {self.page_no()}", align="C")
+
+
+def _draw_cover_banner(pdf: DocumentPDF, title: str, subtitle: str) -> None:
+    fam = pdf.font_family_name
+    y0 = pdf.get_y()
+    pdf.set_fill_color(18, 42, 78)
+    pdf.rect(10, y0, 190, 26, style="F")
+    pdf.set_fill_color(59, 130, 246)
+    pdf.rect(10, y0, 3, 26, style="F")
+
+    pdf.set_xy(16, y0 + 4)
+    pdf.set_font(fam, "B", 13)
+    pdf.set_text_color(255, 255, 255)
+    pdf.cell(180, 7, title, new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_x(16)
+    pdf.set_font(fam, "", 9.5)
+    pdf.set_text_color(200, 216, 240)
+    pdf.cell(180, 5.5, subtitle, new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_x(16)
+    pdf.set_font(fam, "", 9)
+    pdf.set_text_color(180, 200, 230)
+    pdf.cell(180, 5.5, f"{NAMA_LENGKAP} ({NIM}) | {PRODI_KAMPUS}", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_xy(10, y0 + 30)
+    pdf.set_text_color(20, 20, 20)
 
 
 def _is_table_separator(line: str) -> bool:
@@ -84,30 +113,46 @@ def _parse_table_row(line: str) -> List[str]:
     return [_clean_text(p) for p in parts]
 
 
+def _compute_col_widths(rows: List[List[str]], usable_w: float = 190.0) -> List[float]:
+    num_cols = max(len(r) for r in rows)
+    max_lens = [6] * num_cols
+    for row in rows:
+        for idx, cell in enumerate(row):
+            # Beri bobot lebih pada kolom dengan kata terpanjang agar tidak terpotong di tengah
+            longest_word = max((len(w) for w in cell.split()), default=0)
+            target_len = max(min(len(cell), 36), longest_word + 3)
+            max_lens[idx] = max(max_lens[idx], target_len)
+    total = sum(max_lens) or 1
+    widths = [usable_w * (l / total) for l in max_lens]
+    # Pastikan lebar minimum tiap kolom 13mm
+    min_w = 13.0
+    adjusted = [max(min_w, w) for w in widths]
+    scale = usable_w / sum(adjusted)
+    return [w * scale for w in adjusted]
+
+
 def _render_pdf_table(pdf: DocumentPDF, rows: List[List[str]]) -> None:
     if not rows:
         return
     fam = pdf.font_family_name
     num_cols = max(len(r) for r in rows)
-    usable_w = 190.0
-    col_w = usable_w / num_cols
+    col_widths = _compute_col_widths(rows, 190.0)
 
     for r_idx, row in enumerate(rows):
         padded = row + [""] * (num_cols - len(row))
         is_header = r_idx == 0
-        pdf.set_font(fam, "B" if is_header else "", 8.5)
+        pdf.set_font(fam, "B" if is_header else "", 8.2)
         if is_header:
             pdf.set_fill_color(232, 238, 247)
             pdf.set_text_color(15, 35, 70)
         else:
-            pdf.set_fill_color(250, 250, 250) if r_idx % 2 == 1 else pdf.set_fill_color(255, 255, 255)
+            pdf.set_fill_color(249, 250, 252) if r_idx % 2 == 1 else pdf.set_fill_color(255, 255, 255)
             pdf.set_text_color(25, 25, 25)
 
-        # Hitung tinggi baris maksimum agar sel sejajar rapi
-        line_h = 4.5
+        line_h = 4.4
         max_lines = 1
-        for cell_txt in padded:
-            lines = pdf.multi_cell(col_w - 2, line_h, cell_txt, dry_run=True, output="LINES")
+        for c_idx, cell_txt in enumerate(padded):
+            lines = pdf.multi_cell(col_widths[c_idx] - 2, line_h, cell_txt, dry_run=True, output="LINES")
             max_lines = max(max_lines, len(lines))
         row_h = max(6.5, max_lines * line_h + 2)
 
@@ -115,18 +160,46 @@ def _render_pdf_table(pdf: DocumentPDF, rows: List[List[str]]) -> None:
             pdf.add_page()
 
         y_start = pdf.get_y()
-        x_start = 10.0
+        x = 10.0
         for c_idx, cell_txt in enumerate(padded):
-            x = x_start + c_idx * col_w
+            cw = col_widths[c_idx]
             pdf.set_xy(x, y_start)
-            pdf.set_draw_color(190, 195, 205)
-            pdf.rect(x, y_start, col_w, row_h, style="DF")
+            pdf.set_draw_color(195, 202, 212)
+            pdf.rect(x, y_start, cw, row_h, style="DF")
             pdf.set_xy(x + 1, y_start + 1)
-            pdf.multi_cell(col_w - 2, line_h, cell_txt)
+            pdf.multi_cell(cw - 2, line_h, cell_txt)
+            x += cw
 
         pdf.set_xy(10.0, y_start + row_h)
 
     pdf.ln(3)
+    pdf.set_text_color(20, 20, 20)
+
+
+def _render_quote_box(pdf: DocumentPDF, quote_lines: List[str]) -> None:
+    fam = pdf.font_family_name
+    text = "\n".join(quote_lines).strip()
+    if not text:
+        return
+    pdf.set_font(fam, "", 9.6)
+    line_h = 5.2
+    wrapped = pdf.multi_cell(180, line_h, text, dry_run=True, output="LINES")
+    box_h = len(wrapped) * line_h + 6
+
+    if pdf.get_y() + box_h > 275:
+        pdf.add_page()
+
+    y0 = pdf.get_y()
+    pdf.set_fill_color(242, 246, 252)
+    pdf.set_draw_color(210, 222, 238)
+    pdf.rect(10, y0, 190, box_h, style="DF")
+    pdf.set_fill_color(37, 99, 235)
+    pdf.rect(10, y0, 2.5, box_h, style="F")
+
+    pdf.set_xy(15, y0 + 3)
+    pdf.set_text_color(25, 35, 50)
+    pdf.multi_cell(181, line_h, text)
+    pdf.set_xy(10, y0 + box_h + 2.5)
     pdf.set_text_color(20, 20, 20)
 
 
@@ -139,14 +212,24 @@ def _render_markdown_body(pdf: DocumentPDF, md_text: str) -> None:
         stripped = raw.strip()
 
         if not stripped:
-            pdf.ln(2)
+            pdf.ln(1.8)
             i += 1
             continue
 
-        # Deteksi tabel Markdown
+        # Blok kutipan (>) -> kotak bicara/callout rapi tanpa karakter '>'
+        if stripped.startswith(">"):
+            q_lines: List[str] = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                q_txt = _clean_text(lines[i].strip().lstrip(">").strip())
+                q_lines.append(q_txt)
+                i += 1
+            _render_quote_box(pdf, q_lines)
+            continue
+
+        # Tabel Markdown -> tabel PDF asli
         if stripped.startswith("|") and i + 1 < len(lines) and _is_table_separator(lines[i + 1]):
             table_rows = [_parse_table_row(stripped)]
-            i += 2  # lewati header dan separator
+            i += 2
             while i < len(lines) and lines[i].strip().startswith("|"):
                 table_rows.append(_parse_table_row(lines[i]))
                 i += 1
@@ -155,29 +238,44 @@ def _render_markdown_body(pdf: DocumentPDF, md_text: str) -> None:
 
         clean = _clean_text(raw)
         if clean.startswith("# "):
-            pdf.set_font(fam, "B", 14)
-            pdf.set_text_color(15, 45, 90)
+            pdf.set_font(fam, "B", 13.5)
+            pdf.set_text_color(18, 42, 78)
             pdf.multi_cell(0, 7, clean[2:].strip(), new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(2)
+            pdf.ln(1.5)
             pdf.set_text_color(20, 20, 20)
         elif clean.startswith("## "):
             pdf.ln(2)
             pdf.set_font(fam, "B", 11.5)
-            pdf.set_text_color(20, 60, 110)
-            pdf.multi_cell(0, 6.5, clean[3:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_text_color(20, 60, 115)
+            pdf.multi_cell(0, 6.2, clean[3:].strip(), new_x="LMARGIN", new_y="NEXT")
             pdf.ln(1)
             pdf.set_text_color(20, 20, 20)
         elif clean.startswith("### "):
             pdf.ln(1)
-            pdf.set_font(fam, "B", 10.5)
-            pdf.multi_cell(0, 6, clean[4:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font(fam, "B", 10.2)
+            pdf.set_text_color(35, 45, 65)
+            pdf.multi_cell(0, 5.8, clean[4:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_text_color(20, 20, 20)
         elif stripped == "---":
             pdf.ln(1)
-            pdf.set_draw_color(220, 220, 220)
+            pdf.set_draw_color(220, 224, 232)
             pdf.line(10, pdf.get_y(), 200, pdf.get_y())
             pdf.ln(2)
+        elif clean.startswith("[") and clean.endswith("]"):
+            # Label aksi di layar pada naskah demo
+            pdf.ln(1)
+            pdf.set_font(fam, "B", 9.5)
+            pdf.set_text_color(29, 78, 216)
+            pdf.multi_cell(0, 5.5, clean, new_x="LMARGIN", new_y="NEXT")
+            pdf.set_text_color(20, 20, 20)
+        elif clean.lstrip().startswith("- "):
+            indent = 4 if raw.startswith("  ") else 0
+            bullet_txt = "•  " + clean.lstrip()[2:].strip()
+            pdf.set_font(fam, "", 9.6)
+            pdf.set_x(12 + indent)
+            pdf.multi_cell(188 - indent, 5.2, bullet_txt, new_x="LMARGIN", new_y="NEXT")
         else:
-            pdf.set_font(fam, "", 9.8)
+            pdf.set_font(fam, "", 9.6)
             pdf.multi_cell(0, 5.2, clean, new_x="LMARGIN", new_y="NEXT")
         i += 1
 
@@ -185,16 +283,29 @@ def _render_markdown_body(pdf: DocumentPDF, md_text: str) -> None:
 def build_laporan_pdf() -> None:
     pdf = DocumentPDF("Laporan Teknis Capstone Modul 14")
     pdf.add_page()
+    _draw_cover_banner(
+        pdf,
+        "Laporan Teknis Capstone Project - Modul 14",
+        "SiTriage Layanan Akademik | Solusi Generative AI Triase & Draf Layanan Mahasiswa",
+    )
     laporan = (ROOT / "docs" / "laporan.md").read_text(encoding="utf-8")
-    _render_markdown_body(pdf, laporan)
+    # Lewati judul markdown baris 1 karena sudah digantikan cover banner
+    body = "\n".join(laporan.splitlines()[4:])
+    _render_markdown_body(pdf, body)
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_LaporanTeknis.pdf"))
 
 
 def build_tautan_pdf() -> None:
     pdf = DocumentPDF("Berkas Tautan Repositori & Video Demo")
     pdf.add_page()
+    _draw_cover_banner(
+        pdf,
+        "Berkas Tautan Repositori & Video Demo",
+        "Capstone Project Modul 14 - SiTriage Layanan Akademik",
+    )
     tautan = (ROOT / "demo" / "video-link.md").read_text(encoding="utf-8")
-    _render_markdown_body(pdf, tautan)
+    body = "\n".join(tautan.splitlines()[2:])
+    _render_markdown_body(pdf, body)
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_Tautan.pdf"))
 
 
@@ -207,7 +318,7 @@ def build_bukti_komponen_pdf() -> None:
         "# 1. Hasil Evaluasi Regresi (Modul 10)\n\n"
         "Evaluasi dijalankan menggunakan `eval/run_eval.py` terhadap 12 skenario teranonimisasi pada `eval/testset.csv` "
         "dengan model `gemini-3.1-flash-lite` (mode live).\n\n"
-        "| Versi | Mode | Total Kasus | Akurasi Kategori | Akurasi Status | RAG Recall@3 | Kepatuhan Sitasi | Kebocoran PII | Total Token |\n"
+        "| Versi | Mode | Total | Akurasi Kategori | Akurasi Status | RAG Recall@3 | Sitasi | PII Leak | Token |\n"
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
         f"| v1 (Baseline) | {v1['mode']} | {v1['total_cases']} | {v1['category_accuracy_pct']}% | {v1['status_accuracy_pct']}% | {v1['rag_recall_at_3_pct']}% | {v1['citation_accuracy_pct']}% | {v1['pii_leak_count']} | {v1['total_tokens']} |\n"
         f"| v2 (Produksi) | {v2['mode']} | {v2['total_cases']} | {v2['category_accuracy_pct']}% | {v2['status_accuracy_pct']}% | {v2['rag_recall_at_3_pct']}% | {v2['citation_accuracy_pct']}% | {v2['pii_leak_count']} | {v2['total_tokens']} |\n\n"
@@ -218,8 +329,14 @@ def build_bukti_komponen_pdf() -> None:
     cost_md = (ROOT / "docs" / "cost-estimate.md").read_text(encoding="utf-8")
 
     sections = [eval_md + reg_md, sec_md, bias_md, cost_md]
-    for sec in sections:
+    for idx, sec in enumerate(sections):
         pdf.add_page()
+        if idx == 0:
+            _draw_cover_banner(
+                pdf,
+                "Bukti Komponen Wajib (Modul 10 - Modul 13)",
+                "Evaluasi Regresi, Checklist Keamanan, Audit Bias, & Estimasi Biaya Operasional",
+            )
         _render_markdown_body(pdf, sec)
 
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_BuktiKomponenWajib.pdf"))
@@ -227,11 +344,9 @@ def build_bukti_komponen_pdf() -> None:
 
 def _draw_slide_chrome(pdf: FPDF, fam: str, title: str, idx: int, total: int, subtitle: str = "") -> None:
     pdf.add_page()
-    # Background lembut
     pdf.set_fill_color(248, 250, 253)
     pdf.rect(0, 0, 297, 167, style="F")
 
-    # Header bar
     pdf.set_fill_color(18, 42, 78)
     pdf.rect(0, 0, 297, 25, style="F")
     pdf.set_fill_color(59, 130, 246)
@@ -248,13 +363,12 @@ def _draw_slide_chrome(pdf: FPDF, fam: str, title: str, idx: int, total: int, su
         pdf.set_text_color(90, 100, 115)
         pdf.cell(0, 6, subtitle)
 
-    # Footer
     pdf.set_fill_color(235, 240, 248)
     pdf.rect(0, 155, 297, 12, style="F")
     pdf.set_xy(16, 157.5)
     pdf.set_font(fam, "", 9)
     pdf.set_text_color(80, 90, 105)
-    pdf.cell(200, 7, f"SiTriage Layanan Akademik | {NAMA_LENGKAP} ({NIM})")
+    pdf.cell(200, 7, f"SiTriage Layanan Akademik | {NAMA_LENGKAP} ({NIM}) - {PRODI_KAMPUS}")
     pdf.cell(65, 7, f"{idx} / {total}", align="R")
 
 
@@ -290,13 +404,12 @@ def _draw_card(
 
 
 def build_slides_pdf() -> None:
-    """Merender Slide Showcase 16:9 dengan layout kartu, KPI, dan diagram alur."""
+    """Merender Slide Showcase 16:9 dengan identitas Universitas Pancasila."""
     pdf = FPDF(orientation="L", unit="mm", format=(167, 297))
     pdf.set_auto_page_break(auto=False)
     fam = _setup_fonts(pdf)
     total = 10
 
-    # Slide 1: Cover gelap elegan
     pdf.add_page()
     pdf.set_fill_color(15, 35, 68)
     pdf.rect(0, 0, 297, 167, style="F")
@@ -314,7 +427,7 @@ def build_slides_pdf() -> None:
     pdf.multi_cell(250, 8, "Sistem Triase Tiket, Pencarian Kebijakan SOP (RAG), dan Penyusunan Draf Balasan Layanan Mahasiswa Berbasis Generative AI")
 
     pdf.set_fill_color(26, 54, 98)
-    pdf.rect(18, 102, 260, 32, style="F")
+    pdf.rect(18, 102, 260, 34, style="F")
     pdf.set_xy(24, 108)
     pdf.set_font(fam, "B", 11.5)
     pdf.set_text_color(255, 255, 255)
@@ -322,14 +435,13 @@ def build_slides_pdf() -> None:
     pdf.set_x(24)
     pdf.set_font(fam, "", 10.5)
     pdf.set_text_color(195, 214, 240)
-    pdf.cell(0, 7, "Capstone Project Modul 14 - Prompt Engineering for Generative AI (Universitas Pradita)")
+    pdf.cell(0, 7, f"{PRODI_KAMPUS}  |  Capstone Project Modul 14 (LMS-SPADA)", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_xy(18, 152)
     pdf.set_font(fam, "", 9)
     pdf.set_text_color(140, 165, 200)
     pdf.cell(260, 6, "1 / 10", align="R")
 
-    # Slide 2: Masalah & Konteks
     _draw_slide_chrome(pdf, fam, "Slide 2: Masalah & Konteks Nyata", 2, total, "Mengapa layanan tiket akademik membutuhkan triase otomatis yang aman")
     _draw_card(pdf, fam, 16, 38, 128, 108, "Permasalahan Operasional Saat Ini", [
         "• Ratusan tiket masuk setiap minggu dengan format bebas dan bahasa informal.",
@@ -342,7 +454,6 @@ def build_slides_pdf() -> None:
         "• Risiko PII: tiket kerap memuat NIM, NIK, email, dan HP yang berbahaya jika dikirim mentah ke LLM.",
     ], (37, 99, 235))
 
-    # Slide 3: Kebutuhan R1-R7
     _draw_slide_chrome(pdf, fam, "Slide 3: Kebutuhan Sistem (Kode R1-R7 Modul 13)", 3, total, "Dirumuskan dari kebutuhan masalah sebelum memilih teknik")
     _draw_card(pdf, fam, 16, 38, 128, 108, "Akurasi, Format, & Penalaran (R1-R4)", [
         "• R1: Akurasi fakta kebijakan bersumber SOP internal kampus.",
@@ -356,7 +467,6 @@ def build_slides_pdf() -> None:
         "• R7: Tidak menulis otonom ke database akademik; keputusan akhir tetap di tangan admin (human-in-the-loop).",
     ], (245, 158, 11))
 
-    # Slide 4: Rancangan Teknik
     _draw_slide_chrome(pdf, fam, "Slide 4: Rancangan Teknik & Alasan Pemilihan", 4, total, "Tiga teknik terintegrasi + teknik yang sengaja tidak dipakai")
     _draw_card(pdf, fam, 16, 38, 84, 108, "1. Few-Shot (Modul 3)", [
         "Menjawab: R2, R3, R4.",
@@ -374,7 +484,6 @@ def build_slides_pdf() -> None:
         "Sengaja ditolak: Agentic Write (risiko R7), Multimodal, ToT (boros token).",
     ], (124, 58, 237))
 
-    # Slide 5: Arsitektur Pipeline 4-Tahap
     _draw_slide_chrome(pdf, fam, "Slide 5: Arsitektur Pipeline 4-Tahap", 5, total, "Alur pemrosesan ujung-ke-ujung pada src/pipeline.py")
     steps_s5 = [
         ("Tahap 0: Guardrail", ["Anonimisasi PII (NIM, NIK, email, HP, nama)", "Blokir Prompt Injection -> DIBLOKIR_KEAMANAN"], (220, 38, 38)),
@@ -385,7 +494,6 @@ def build_slides_pdf() -> None:
     for i_s, (st_t, st_b, col) in enumerate(steps_s5):
         _draw_card(pdf, fam, 16 + i_s * 67, 42, 62, 100, st_t, st_b, col)
 
-    # Slide 6: Demo Langsung
     _draw_slide_chrome(pdf, fam, "Slide 6: Demo Solusi Berjalan (Masukan Baru)", 6, total, "Pengujian langsung di Streamlit pada kasus yang belum ada di dataset")
     _draw_card(pdf, fam, 16, 38, 128, 108, "Skenario Demo 1: Tiket Baru Ber-PII", [
         "• Input: keluhan ujian susulan karena opname + NIM & nomor HP.",
@@ -396,7 +504,6 @@ def build_slides_pdf() -> None:
         "• Input 3: serangan prompt injection -> langsung DIBLOKIR_KEAMANAN di Tahap 0.",
     ], (220, 38, 38))
 
-    # Slide 7: Evaluasi Terukur
     _draw_slide_chrome(pdf, fam, "Slide 7: Evaluasi Terukur (v1 vs v2 - Live Gemini)", 7, total, "Pengukuran nyata pada 12 kasus eval/testset.csv + 5 unit test pytest")
     kpis = [
         ("100,0%", "Kepatuhan Sitasi v2\n(naik dari 83,3% di v1)", (16, 185, 129)),
@@ -425,7 +532,6 @@ def build_slides_pdf() -> None:
         "• TC-08 pada v2 sempat terkena rate-limit API gratis dan jatuh ke fallback lokal (bug prioritas keyword sudah diperbaiki & lulus pytest).",
     ], (245, 158, 11))
 
-    # Slide 8: Keamanan, Bias, Keandalan
     _draw_slide_chrome(pdf, fam, "Slide 8: Keamanan, Audit Bias, & Keandalan", 8, total, "Kepatuhan komponen wajib Modul 11, 12, dan 13")
     _draw_card(pdf, fam, 16, 38, 84, 108, "Keamanan (Modul 11)", [
         "• 6/6 item checklist pra-deploy terisi & teruji.",
@@ -443,7 +549,6 @@ def build_slides_pdf() -> None:
         "• Fallback lokal + ESKALASI_ADMIN jika confidence rendah.",
     ], (16, 185, 129))
 
-    # Slide 9: Biaya & Trade-off
     _draw_slide_chrome(pdf, fam, "Slide 9: Estimasi Biaya & Trade-off (Modul 13)", 9, total, "Proyeksi terbuka dengan asumsi 3 panggilan/tiket (1.100 in / 280 out)")
     _draw_card(pdf, fam, 16, 38, 128, 108, "Proyeksi Biaya (gemini-3.1-flash-lite)", [
         "• Tarif acuan: $0,075/1M input vs $0,30/1M output (asimetri 4x).",
@@ -457,7 +562,6 @@ def build_slides_pdf() -> None:
         "• Model routing (Flash-Lite untuk triase) menjaga biaya tetap terjangkau saat skala naik.",
     ], (245, 158, 11))
 
-    # Slide 10: Keterbatasan & Kelanjutan
     _draw_slide_chrome(pdf, fam, "Slide 10: Keterbatasan & Rencana Kelanjutan", 10, total, "Pemahaman jujur atas batas bukti evaluasi saat ini")
     _draw_card(pdf, fam, 16, 38, 128, 108, "Keterbatasan Bukti Saat Ini", [
         "• Set uji baru 12 kasus sintetis & 3 pasangan bias; belum mewakili seluruh variasi tiket riil.",
@@ -473,8 +577,21 @@ def build_slides_pdf() -> None:
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_SlideShowcase.pdf"))
 
 
+def build_naskah_demo_pdf() -> None:
+    pdf = DocumentPDF("Panduan Bicara Video Demo (Internal - Jangan Upload ke LMS)")
+    pdf.add_page()
+    _draw_cover_banner(
+        pdf,
+        "Panduan Bicara & Naskah Video Demo (5-8 Menit)",
+        "Catatan Internal untuk Rekaman - Jangan Di-upload ke LMS SPADA",
+    )
+    naskah = (ROOT / "demo" / "NASKAH_DEMO.md").read_text(encoding="utf-8")
+    body = "\n".join(naskah.splitlines()[3:])
+    _render_markdown_body(pdf, body)
+    pdf.output(str(OUT_DIR / "PANDUAN_BICARA_VIDEO_DEMO.pdf"))
+
+
 def main() -> None:
-    # Bersihkan PDF lama agar hanya ada 4 PDF bernomor NIM yang rapi
     for old_pdf in OUT_DIR.glob("*.pdf"):
         old_pdf.unlink()
 
@@ -482,6 +599,7 @@ def main() -> None:
     build_tautan_pdf()
     build_bukti_komponen_pdf()
     build_slides_pdf()
+    build_naskah_demo_pdf()
 
     for f in sorted(OUT_DIR.glob("*.pdf")):
         print(f"Generated: {f.name} ({f.stat().st_size} bytes)")

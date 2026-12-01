@@ -1,6 +1,7 @@
 # Laporan Teknis Capstone Project — Modul 14
 **Judul Proyek:** SiTriage Layanan Akademik — Sistem Triase Tiket, Pencarian Kebijakan SOP, dan Penyusunan Draf Balasan Layanan Mahasiswa Berbasis Generative AI
-**Penyusun:** Muhammad Arya Alqadi (`4524210058`)
+**Penyusun:** Muhammad Arya Alqadi (`4524210058`) — Teknik Informatika (Semester 5), Universitas Pancasila
+**Mata Kuliah:** Prompt Engineering for Generative AI (LMS-SPADA Kemdiktisaintek)
 
 ---
 

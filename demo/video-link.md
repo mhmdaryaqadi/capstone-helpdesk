@@ -2,6 +2,8 @@
 
 - **Nama:** Muhammad Arya Alqadi
 - **NIM:** 4524210058
+- **Program Studi:** Teknik Informatika (Semester 5) — Universitas Pancasila
+- **Mata Kuliah:** Prompt Engineering for Generative AI (LMS-SPADA)
 - **Judul Proyek:** SiTriage Layanan Akademik — Sistem Triase Tiket, Pencarian Kebijakan SOP, dan Penyusunan Draf Balasan Layanan Mahasiswa Berbasis Generative AI
 
 ## 1. Tautan Repositori Kode & Prompt
