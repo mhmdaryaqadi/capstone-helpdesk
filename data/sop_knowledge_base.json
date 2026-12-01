@@ -1,0 +1,66 @@
+[
+  {
+    "id": "SOP-AKD-01",
+    "kategori": "krs_perwalian",
+    "judul": "Perubahan Rencana Studi (PRS) dan Batas SKS Semester",
+    "isi": "Mahasiswa dapat melakukan Perubahan Rencana Studi (PRS) atau tambah/hapus mata kuliah paling lambat 14 hari kalender setelah perkuliahan minggu pertama dimulai melalui portal akademik. Pengambilan SKS maksimal mengikuti IPS semester sebelumnya: IPS >= 3.00 maksimal 24 SKS; IPS 2.50–2.99 maksimal 21 SKS; IPS < 2.50 maksimal 18 SKS. Seluruh perubahan wajib disetujui Dosen Pembimbing Akademik (DPA) sebelum batas akhir PRS. Keterlambatan di luar jadwal hanya dapat diproses dengan surat rekomendasi Dekan.",
+    "sla_jam": 24,
+    "unit_penanggung_jawab": "Bagian Administrasi Akademik (BAAK)"
+  },
+  {
+    "id": "SOP-AKD-02",
+    "kategori": "cuti_aktif",
+    "judul": "Pengajuan Cuti Akademik dan Aktif Kembali",
+    "isi": "Pengajuan cuti akademik diajukan maksimal 2 minggu sebelum masa perkuliahan dimulai dengan melampirkan surat permohonan yang ditandatangani mahasiswa, orang tua/wali, dan DPA, serta bukti bebas tanggungan keuangan dan perpustakaan. Mahasiswa cuti dikenakan biaya registrasi administrasi sebesar 25% dari UKT semester berjalan. Untuk aktif kembali setelah cuti, mahasiswa wajib mengajukan permohonan aktif kembali paling lambat 1 minggu sebelum periode KRS dibuka.",
+    "sla_jam": 48,
+    "unit_penanggung_jawab": "Bagian Administrasi Akademik (BAAK)"
+  },
+  {
+    "id": "SOP-KEU-01",
+    "kategori": "ukt_beasiswa",
+    "judul": "Keringanan, Cicilan UKT, dan Penundaan Pembayaran",
+    "isi": "Mahasiswa yang mengalami kendala finansial mendadak dapat mengajukan permohonan cicilan UKT (maksimal 2 tahap: 50% sebelum KRS dan 50% sebelum UTS) atau peninjauan ulang golongan UKT paling lambat 10 hari kerja sebelum batas pembayaran semester. Pemohon wajib mengunggah surat keterangan penghasilan orang tua/wali dan bukti pendukung ke sistem keuangan. Keterlambatan pembayaran tanpa persetujuan penundaan akan menyebabkan status akademik non-aktif sementara hingga pelunasan diverifikasi.",
+    "sla_jam": 48,
+    "unit_penanggung_jawab": "Biro Keuangan & Kemahasiswaan"
+  },
+  {
+    "id": "SOP-KEU-02",
+    "kategori": "ukt_beasiswa",
+    "judul": "Pencairan dan Laporan Berkala Beasiswa Internal",
+    "isi": "Dana beasiswa prestasi dan bantuan biaya pendidikan dicairkan setiap awal bulan berjalan setelah mahasiswa mengunggah bukti keaktifan KRS dan transkrip semester terakhir (IPK minimal 3.25 untuk beasiswa prestasi). Apabila pencairan tertunda lebih dari 7 hari kerja setelah tanggal verifikasi, mahasiswa dapat mengajukan tiket eskalasi ke Loket Kemahasiswaan dengan melampirkan nomor registrasi beasiswa (tanpa mengirim nomor rekening lengkap lewat tiket terbuka).",
+    "sla_jam": 24,
+    "unit_penanggung_jawab": "Biro Kemahasiswaan"
+  },
+  {
+    "id": "SOP-MBKM-01",
+    "kategori": "magang_mbkm",
+    "judul": "Konversi SKS Program Magang Mandiri dan MBKM",
+    "isi": "Program magang industri atau MBKM dapat dikonversi maksimal hingga 20 SKS per semester apabila durasi kerja efektif minimal 16 minggu (setara 640–800 jam kerja) dan disetujui oleh Ketua Program Studi sebelum program berjalan. Mahasiswa wajib mengunggah logbook mingguan dan laporan akhir yang disahkan mentor industri. Penilaian konversi dilakukan oleh dosen pembimbing lapangan setelah sidang/presentasi akhir magang.",
+    "sla_jam": 72,
+    "unit_penanggung_jawab": "Unit MBKM & Ketua Program Studi"
+  },
+  {
+    "id": "SOP-SRT-01",
+    "kategori": "surat_transkrip",
+    "judul": "Penerbitan Surat Keterangan Aktif Kuliah dan Transkrip Sementara",
+    "isi": "Permohonan Surat Keterangan Aktif Kuliah untuk keperluan BPJS, pajak, atau magang diproses secara digital melalui portal layanan dalam waktu maksimal 2 hari kerja sejak pengajuan terverifikasi. Transkrip nilai sementara berstempel basah dapat diambil di loket fakultas 3 hari kerja setelah pengajuan. Layanan penerbitan surat resmi tidak dipungut biaya administrasi.",
+    "sla_jam": 48,
+    "unit_penanggung_jawab": "Sekretariat Fakultas"
+  },
+  {
+    "id": "SOP-IT-01",
+    "kategori": "layanan_it",
+    "judul": "Reset Password Akun SSO dan Kendala Akses LMS",
+    "isi": "Mahasiswa yang lupa kata sandi akun Single Sign-On (SSO) atau terkunci setelah 5 kali percobaan gagal dapat melakukan reset mandiri melalui tautan pemulihan email kampus atau menghubungi helpdesk IT. Untuk kendala mata kuliah tidak muncul di LMS setelah KRS disetujui, sinkronisasi otomatis berlangsung setiap pukul 00:00 WIB dan 12:00 WIB; jika lebih dari 24 jam masih belum muncul, laporkan kode mata kuliah dan kelas ke Helpdesk IT.",
+    "sla_jam": 12,
+    "unit_penanggung_jawab": "Unit Teknologi Informasi (PTI)"
+  },
+  {
+    "id": "SOP-UJN-01",
+    "kategori": "ujian_nilai",
+    "judul": "Ujian Susulan UTS/UAS dan Pengajuan Koreksi Nilai",
+    "isi": "Ujian susulan UTS atau UAS hanya diberikan untuk alasan sakit rawat inap (dibuktikan surat dokter/rumah sakit), kedukaan keluarga inti, atau tugas resmi mewakili universitas. Pengajuan ujian susulan wajib diserahkan maksimal 3 hari kerja setelah jadwal ujian terkait. Untuk pengajuan koreksi nilai mata kuliah, mahasiswa memiliki batas waktu 7 hari kerja sejak nilai diumumkan di portal untuk menghubungi dosen pengampu dan mengisi formulir revisi nilai.",
+    "sla_jam": 24,
+    "unit_penanggung_jawab": "Panitia Ujian & Sekretariat Fakultas"
+  }
+]

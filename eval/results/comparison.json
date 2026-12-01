@@ -1,0 +1,26 @@
+{
+  "v1": {
+    "prompt_version": "v1",
+    "mode": "live",
+    "total_cases": 12,
+    "category_accuracy_pct": 100.0,
+    "status_accuracy_pct": 91.7,
+    "rag_recall_at_3_pct": 100.0,
+    "citation_accuracy_pct": 83.3,
+    "pii_leak_count": 0,
+    "total_tokens": 15854,
+    "avg_latency_ms": 33380.9
+  },
+  "v2": {
+    "prompt_version": "v2",
+    "mode": "live",
+    "total_cases": 12,
+    "category_accuracy_pct": 90.0,
+    "status_accuracy_pct": 83.3,
+    "rag_recall_at_3_pct": 100.0,
+    "citation_accuracy_pct": 100.0,
+    "pii_leak_count": 0,
+    "total_tokens": 19409,
+    "avg_latency_ms": 46128.9
+  }
+}
