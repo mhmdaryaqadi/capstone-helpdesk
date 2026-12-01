@@ -59,7 +59,7 @@ class DocumentPDF(FPDF):
         self.cell(
             0,
             6,
-            f"{self.doc_subtitle} | {NAMA_LENGKAP} ({NIM}) - {PRODI_KAMPUS}",
+            f"{self.doc_subtitle} | {NAMA_LENGKAP} ({NIM})",
             align="R",
             new_x="LMARGIN",
             new_y="NEXT",
