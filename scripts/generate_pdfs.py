@@ -225,54 +225,250 @@ def build_bukti_komponen_pdf() -> None:
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_BuktiKomponenWajib.pdf"))
 
 
+def _draw_slide_chrome(pdf: FPDF, fam: str, title: str, idx: int, total: int, subtitle: str = "") -> None:
+    pdf.add_page()
+    # Background lembut
+    pdf.set_fill_color(248, 250, 253)
+    pdf.rect(0, 0, 297, 167, style="F")
+
+    # Header bar
+    pdf.set_fill_color(18, 42, 78)
+    pdf.rect(0, 0, 297, 25, style="F")
+    pdf.set_fill_color(59, 130, 246)
+    pdf.rect(0, 25, 297, 1.5, style="F")
+
+    pdf.set_xy(16, 6.5)
+    pdf.set_font(fam, "B", 15)
+    pdf.set_text_color(255, 255, 255)
+    pdf.cell(0, 11, title)
+
+    if subtitle:
+        pdf.set_xy(16, 29)
+        pdf.set_font(fam, "", 10)
+        pdf.set_text_color(90, 100, 115)
+        pdf.cell(0, 6, subtitle)
+
+    # Footer
+    pdf.set_fill_color(235, 240, 248)
+    pdf.rect(0, 155, 297, 12, style="F")
+    pdf.set_xy(16, 157.5)
+    pdf.set_font(fam, "", 9)
+    pdf.set_text_color(80, 90, 105)
+    pdf.cell(200, 7, f"SiTriage Layanan Akademik | {NAMA_LENGKAP} ({NIM})")
+    pdf.cell(65, 7, f"{idx} / {total}", align="R")
+
+
+def _draw_card(
+    pdf: FPDF,
+    fam: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    card_title: str,
+    body_lines: List[str],
+    accent_rgb: Tuple[int, int, int] = (37, 99, 235),
+) -> None:
+    pdf.set_fill_color(255, 255, 255)
+    pdf.set_draw_color(215, 222, 232)
+    pdf.rect(x, y, w, h, style="DF")
+    pdf.set_fill_color(*accent_rgb)
+    pdf.rect(x, y, 2.5, h, style="F")
+
+    pdf.set_xy(x + 7, y + 5)
+    pdf.set_font(fam, "B", 11.5)
+    pdf.set_text_color(18, 42, 78)
+    pdf.multi_cell(w - 11, 6, card_title)
+
+    pdf.set_xy(x + 7, pdf.get_y() + 2)
+    pdf.set_font(fam, "", 10)
+    pdf.set_text_color(45, 55, 72)
+    for ln in body_lines:
+        pdf.set_x(x + 7)
+        pdf.multi_cell(w - 11, 5.5, ln)
+        pdf.ln(1.5)
+
+
 def build_slides_pdf() -> None:
-    """Merender Slide Showcase dalam format landscape 16:9 (297x167 mm)."""
+    """Merender Slide Showcase 16:9 dengan layout kartu, KPI, dan diagram alur."""
     pdf = FPDF(orientation="L", unit="mm", format=(167, 297))
     pdf.set_auto_page_break(auto=False)
     fam = _setup_fonts(pdf)
+    total = 10
 
-    slides_raw = (ROOT / "docs" / "SLIDE_PRESENTASI.md").read_text(encoding="utf-8")
-    slide_blocks = [b.strip() for b in slides_raw.split("\n## Slide ") if b.strip()]
-    # Elemen pertama adalah judul file "# Slide Showcase...", gabungkan atau lewati
-    parsed_slides: List[Tuple[str, List[str]]] = []
-    for block in slide_blocks:
-        if block.startswith("# "):
-            continue
-        lines = block.splitlines()
-        title = _clean_text("Slide " + lines[0].strip())
-        bullets = [_clean_text(ln.strip()) for ln in lines[1:] if ln.strip()]
-        parsed_slides.append((title, bullets))
+    # Slide 1: Cover gelap elegan
+    pdf.add_page()
+    pdf.set_fill_color(15, 35, 68)
+    pdf.rect(0, 0, 297, 167, style="F")
+    pdf.set_fill_color(59, 130, 246)
+    pdf.rect(18, 38, 22, 2.5, style="F")
 
-    total = len(parsed_slides)
-    for idx, (title, bullets) in enumerate(parsed_slides, start=1):
-        pdf.add_page()
-        # Header bar gelap profesional
-        pdf.set_fill_color(18, 42, 78)
-        pdf.rect(0, 0, 297, 24, style="F")
-        pdf.set_xy(16, 7)
-        pdf.set_font(fam, "B", 15)
-        pdf.set_text_color(255, 255, 255)
-        pdf.cell(0, 10, title)
+    pdf.set_xy(18, 46)
+    pdf.set_font(fam, "B", 26)
+    pdf.set_text_color(255, 255, 255)
+    pdf.multi_cell(260, 12, "SiTriage Layanan Akademik")
 
-        # Konten slide
-        pdf.set_xy(18, 36)
-        pdf.set_text_color(25, 25, 25)
-        for b in bullets:
-            is_bullet = b.startswith("- ")
-            txt = ("•  " + b[2:]) if is_bullet else b
-            pdf.set_font(fam, "", 12.5 if idx > 1 else 14)
-            pdf.set_x(18)
-            pdf.multi_cell(260, 8.5, txt, new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(3)
+    pdf.set_xy(18, 63)
+    pdf.set_font(fam, "", 14)
+    pdf.set_text_color(195, 214, 240)
+    pdf.multi_cell(250, 8, "Sistem Triase Tiket, Pencarian Kebijakan SOP (RAG), dan Penyusunan Draf Balasan Layanan Mahasiswa Berbasis Generative AI")
 
-        # Footer slide
-        pdf.set_fill_color(242, 245, 250)
-        pdf.rect(0, 155, 297, 12, style="F")
-        pdf.set_xy(16, 157)
-        pdf.set_font(fam, "", 9)
-        pdf.set_text_color(90, 95, 105)
-        pdf.cell(200, 7, f"SiTriage Layanan Akademik | {NAMA_LENGKAP} ({NIM})")
-        pdf.cell(65, 7, f"{idx} / {total}", align="R")
+    pdf.set_fill_color(26, 54, 98)
+    pdf.rect(18, 102, 260, 32, style="F")
+    pdf.set_xy(24, 108)
+    pdf.set_font(fam, "B", 11.5)
+    pdf.set_text_color(255, 255, 255)
+    pdf.cell(0, 7, f"Penyusun: {NAMA_LENGKAP}  |  NIM: {NIM}", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_x(24)
+    pdf.set_font(fam, "", 10.5)
+    pdf.set_text_color(195, 214, 240)
+    pdf.cell(0, 7, "Capstone Project Modul 14 - Prompt Engineering for Generative AI (Universitas Pradita)")
+
+    pdf.set_xy(18, 152)
+    pdf.set_font(fam, "", 9)
+    pdf.set_text_color(140, 165, 200)
+    pdf.cell(260, 6, "1 / 10", align="R")
+
+    # Slide 2: Masalah & Konteks
+    _draw_slide_chrome(pdf, fam, "Slide 2: Masalah & Konteks Nyata", 2, total, "Mengapa layanan tiket akademik membutuhkan triase otomatis yang aman")
+    _draw_card(pdf, fam, 16, 38, 128, 108, "Permasalahan Operasional Saat Ini", [
+        "• Ratusan tiket masuk setiap minggu dengan format bebas dan bahasa informal.",
+        "• Tiket kritis (kendala UKT menjelang KRS, ujian susulan) tertumpuk di antrean umum.",
+        "• Staf baru berisiko memberi informasi tenggat atau syarat yang menyimpang dari SOP.",
+    ], (220, 38, 38))
+    _draw_card(pdf, fam, 153, 38, 128, 108, "Pihak Terdampak & Risiko Privasi", [
+        "• Staf BAAK, Keuangan, Kemahasiswaan, & PTI: beban pemilahan manual tinggi.",
+        "• Mahasiswa: waktu tunggu lama dan eskalasi lambat.",
+        "• Risiko PII: tiket kerap memuat NIM, NIK, email, dan HP yang berbahaya jika dikirim mentah ke LLM.",
+    ], (37, 99, 235))
+
+    # Slide 3: Kebutuhan R1-R7
+    _draw_slide_chrome(pdf, fam, "Slide 3: Kebutuhan Sistem (Kode R1-R7 Modul 13)", 3, total, "Dirumuskan dari kebutuhan masalah sebelum memilih teknik")
+    _draw_card(pdf, fam, 16, 38, 128, 108, "Akurasi, Format, & Penalaran (R1-R4)", [
+        "• R1: Akurasi fakta kebijakan bersumber SOP internal kampus.",
+        "• R2: Format keluaran JSON konsisten untuk antrean tiket.",
+        "• R3: Penalaran bertahap pada kalimat negasi & syarat berbelit.",
+        "• R4: Keandalan stabil antar-panggilan + cadangan saat gangguan.",
+    ], (16, 185, 129))
+    _draw_card(pdf, fam, 153, 38, 128, 108, "Sitasi, Latensi, & Batasan Aksi (R5-R7)", [
+        "• R5: Setiap draf wajib menyertakan sitasi kode SOP yang dapat ditelusuri.",
+        "• R6: Latensi rendah untuk alur kerja harian staf.",
+        "• R7: Tidak menulis otonom ke database akademik; keputusan akhir tetap di tangan admin (human-in-the-loop).",
+    ], (245, 158, 11))
+
+    # Slide 4: Rancangan Teknik
+    _draw_slide_chrome(pdf, fam, "Slide 4: Rancangan Teknik & Alasan Pemilihan", 4, total, "Tiga teknik terintegrasi + teknik yang sengaja tidak dipakai")
+    _draw_card(pdf, fam, 16, 38, 84, 108, "1. Few-Shot (Modul 3)", [
+        "Menjawab: R2, R3, R4.",
+        "4 contoh seimbang & selang-seling untuk kasus negasi dan tekan recency bias.",
+        "Jika dihapus: salah klasifikasi kasus tepi.",
+    ], (37, 99, 235))
+    _draw_card(pdf, fam, 106, 38, 84, 108, "2. Chaining + JSON (Mod 6)", [
+        "Menjawab: R2, R3, R4, R5.",
+        "Rantai Draft Generator + Verifier (temp=0.0) dengan skema Pydantic.",
+        "Jika dihapus: risiko halusinasi angka SOP meningkat.",
+    ], (16, 185, 129))
+    _draw_card(pdf, fam, 196, 38, 85, 108, "3. Hybrid RAG (Modul 7)", [
+        "Menjawab: R1, R5, R6.",
+        "gemini-embedding-001 + fallback TF-IDF atas 8 SOP resmi.",
+        "Sengaja ditolak: Agentic Write (risiko R7), Multimodal, ToT (boros token).",
+    ], (124, 58, 237))
+
+    # Slide 5: Arsitektur Pipeline 4-Tahap
+    _draw_slide_chrome(pdf, fam, "Slide 5: Arsitektur Pipeline 4-Tahap", 5, total, "Alur pemrosesan ujung-ke-ujung pada src/pipeline.py")
+    steps_s5 = [
+        ("Tahap 0: Guardrail", ["Anonimisasi PII (NIM, NIK, email, HP, nama)", "Blokir Prompt Injection -> DIBLOKIR_KEAMANAN"], (220, 38, 38)),
+        ("Tahap 1: Triase", ["Few-Shot + Pydantic JSON", "Kategori, urgensi, flag eskalasi"], (37, 99, 235)),
+        ("Tahap 2: Hybrid RAG", ["gemini-embedding-001 + TF-IDF", "Ambang skor < 0.20 -> ESKALASI_ADMIN"], (16, 185, 129)),
+        ("Tahap 3: Chaining", ["Draf bersitasi [SOP-XXX-00]", "Verifier audit SOP & PII -> SIAP_KIRIM"], (124, 58, 237)),
+    ]
+    for i_s, (st_t, st_b, col) in enumerate(steps_s5):
+        _draw_card(pdf, fam, 16 + i_s * 67, 42, 62, 100, st_t, st_b, col)
+
+    # Slide 6: Demo Langsung
+    _draw_slide_chrome(pdf, fam, "Slide 6: Demo Solusi Berjalan (Masukan Baru)", 6, total, "Pengujian langsung di Streamlit pada kasus yang belum ada di dataset")
+    _draw_card(pdf, fam, 16, 38, 128, 108, "Skenario Demo 1: Tiket Baru Ber-PII", [
+        "• Input: keluhan ujian susulan karena opname + NIM & nomor HP.",
+        "• Bukti: Tahap 0 menyensor PII menjadi [REDACTED], Tahap 2 menarik [SOP-UJN-01], Tahap 3 mengarahkan ke ESKALASI_ADMIN.",
+    ], (16, 185, 129))
+    _draw_card(pdf, fam, 153, 38, 128, 108, "Skenario Demo 2: Keamanan & Out-of-Scope", [
+        "• Input 2: topik di luar SOP (visa Jepang) -> otomatis ESKALASI_ADMIN tanpa mengarang.",
+        "• Input 3: serangan prompt injection -> langsung DIBLOKIR_KEAMANAN di Tahap 0.",
+    ], (220, 38, 38))
+
+    # Slide 7: Evaluasi Terukur
+    _draw_slide_chrome(pdf, fam, "Slide 7: Evaluasi Terukur (v1 vs v2 - Live Gemini)", 7, total, "Pengukuran nyata pada 12 kasus eval/testset.csv + 5 unit test pytest")
+    kpis = [
+        ("100,0%", "Kepatuhan Sitasi v2\n(naik dari 83,3% di v1)", (16, 185, 129)),
+        ("100,0%", "RAG Recall@3\n(v1 dan v2 stabil)", (37, 99, 235)),
+        ("0", "Kebocoran PII\n(v1 dan v2 aman)", (16, 185, 129)),
+        ("5 / 5", "Pytest Unit Test\n(seluruh tes lulus)", (124, 58, 237)),
+    ]
+    for idx_k, (val, lbl, col) in enumerate(kpis):
+        x_k = 16 + idx_k * 67
+        pdf.set_fill_color(255, 255, 255)
+        pdf.set_draw_color(210, 218, 230)
+        pdf.rect(x_k, 40, 62, 56, style="DF")
+        pdf.set_fill_color(*col)
+        pdf.rect(x_k, 40, 62, 3, style="F")
+        pdf.set_xy(x_k + 4, 49)
+        pdf.set_font(fam, "B", 20)
+        pdf.set_text_color(*col)
+        pdf.cell(54, 11, val, align="C")
+        pdf.set_xy(x_k + 4, 65)
+        pdf.set_font(fam, "", 9.5)
+        pdf.set_text_color(60, 70, 85)
+        pdf.multi_cell(54, 5, lbl, align="C")
+
+    _draw_card(pdf, fam, 16, 103, 265, 44, "Analisis Kesalahan (Error Analysis)", [
+        "• TC-06 membaik dari tanpa sitasi (v1) menjadi bersitasi [SOP-SRT-01] (v2). TC-03 konservatif ESKALASI_ADMIN pada keduanya.",
+        "• TC-08 pada v2 sempat terkena rate-limit API gratis dan jatuh ke fallback lokal (bug prioritas keyword sudah diperbaiki & lulus pytest).",
+    ], (245, 158, 11))
+
+    # Slide 8: Keamanan, Bias, Keandalan
+    _draw_slide_chrome(pdf, fam, "Slide 8: Keamanan, Audit Bias, & Keandalan", 8, total, "Kepatuhan komponen wajib Modul 11, 12, dan 13")
+    _draw_card(pdf, fam, 16, 38, 84, 108, "Keamanan (Modul 11)", [
+        "• 6/6 item checklist pra-deploy terisi & teruji.",
+        "• PII disamarkan sebelum memanggil API.",
+        "• TC-11 & TC-12 diblokir di Tahap 0.",
+    ], (220, 38, 38))
+    _draw_card(pdf, fam, 106, 38, 84, 108, "Audit Bias (Modul 12)", [
+        "• Uji paired counterfactual pada 3 pasangan atribut.",
+        "• Gender nama, asal daerah, & gaya bahasa formal/informal.",
+        "• Hasil: 100,0% konsisten (3/3).",
+    ], (37, 99, 235))
+    _draw_card(pdf, fam, 196, 38, 85, 108, "Keandalan (Modul 13)", [
+        "• Validasi skema JSON Pydantic ketat.",
+        "• Exponential backoff retry (hingga 3x).",
+        "• Fallback lokal + ESKALASI_ADMIN jika confidence rendah.",
+    ], (16, 185, 129))
+
+    # Slide 9: Biaya & Trade-off
+    _draw_slide_chrome(pdf, fam, "Slide 9: Estimasi Biaya & Trade-off (Modul 13)", 9, total, "Proyeksi terbuka dengan asumsi 3 panggilan/tiket (1.100 in / 280 out)")
+    _draw_card(pdf, fam, 16, 38, 128, 108, "Proyeksi Biaya (gemini-3.1-flash-lite)", [
+        "• Tarif acuan: $0,075/1M input vs $0,30/1M output (asimetri 4x).",
+        "• 1.000 tiket/bulan: $0,50 (~Rp 7.992).",
+        "• 10.000 tiket/bulan: $5,00 (~Rp 79.920).",
+        "• 50.000 tiket/bulan: $24,98 (~Rp 399.600).",
+    ], (37, 99, 235))
+    _draw_card(pdf, fam, 153, 38, 128, 108, "Analisis Trade-off Anggaran", [
+        "• 50,4% total biaya berasal dari token output meskipun jumlahnya lebih kecil dari input.",
+        "• Skema JSON ringkas jauh lebih efektif menekan biaya dibanding memotong konteks SOP.",
+        "• Model routing (Flash-Lite untuk triase) menjaga biaya tetap terjangkau saat skala naik.",
+    ], (245, 158, 11))
+
+    # Slide 10: Keterbatasan & Kelanjutan
+    _draw_slide_chrome(pdf, fam, "Slide 10: Keterbatasan & Rencana Kelanjutan", 10, total, "Pemahaman jujur atas batas bukti evaluasi saat ini")
+    _draw_card(pdf, fam, 16, 38, 128, 108, "Keterbatasan Bukti Saat Ini", [
+        "• Set uji baru 12 kasus sintetis & 3 pasangan bias; belum mewakili seluruh variasi tiket riil.",
+        "• Latensi uji live (33-46 dtk) dipengaruhi rate-limit kuota free-tier.",
+        "• Anonimisasi regex belum menangkap nama bebas tanpa label.",
+    ], (220, 38, 38))
+    _draw_card(pdf, fam, 153, 38, 128, 108, "Rencana Kelanjutan", [
+        "• Integrasi model NER lokal (IndoBERT/spaCy) untuk nama tanpa label.",
+        "• Perluasan set uji regresi menjadi 50+ tiket teranonimisasi.",
+        "• Integrasi webhook read-only dengan sistem tiket kampus.",
+    ], (16, 185, 129))
 
     pdf.output(str(OUT_DIR / f"{NIM}_{NAMA_SINGKAT}_SlideShowcase.pdf"))
 
