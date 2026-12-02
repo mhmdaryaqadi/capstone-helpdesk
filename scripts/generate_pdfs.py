@@ -120,9 +120,9 @@ def _compute_col_widths(pdf: AcademicPDF, rows: List[List[str]], usable_w: float
             # Pastikan kata terpanjang di header/kode pendek tidak pernah terpotong
             words = cell.split()
             max_word_w = max((pdf.get_string_width(w) for w in words), default=0.0)
-            if r_idx == 0 or len(cell) <= 12:
-                min_widths[c_idx] = max(min_widths[c_idx], max_word_w + 3.5)
-            cell_w = min(pdf.get_string_width(cell) + 4.0, 72.0)
+            if r_idx == 0 or len(words) == 1 or len(cell) <= 22:
+                min_widths[c_idx] = max(min_widths[c_idx], max_word_w + 5.0)
+            cell_w = min(pdf.get_string_width(cell) + 5.0, 72.0)
             pref_widths[c_idx] = max(pref_widths[c_idx], min_widths[c_idx], cell_w)
 
     # Distribusikan sisa lebar proporsional sambil menjaga minimum
