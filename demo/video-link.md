@@ -11,5 +11,5 @@
 - **Cara Menjalankan dari Nol:** Mengikuti panduan lengkap pada `README.md` di root repositori (mendukung eksekusi dengan `GEMINI_API_KEY` maupun mode *fallback* lokal).
 
 ## 2. Tautan Video Demo (Durasi 5–8 Menit)
-- **URL Video Demo (Publik / Unlisted, tanpa permintaan izin):** `<ISI_LINK_VIDEO_DEMO_PUBLIK_ANDA>`
+- **URL Video Demo (Publik / Unlisted, tanpa permintaan izin):** https://youtu.be/KfGccUqGNho
 - **Ringkasan Isi Video:** Masalah & konteks -> Demo langsung pada masukan baru -> Penjelasan 3 teknik & alasan pemilihan -> Hasil evaluasi angka nyata -> Keterbatasan & rencana kelanjutan.
