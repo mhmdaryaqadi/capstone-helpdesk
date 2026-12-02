@@ -1,4 +1,4 @@
-"""Generator berkas PDF akademik monokrom (hitam-putih) untuk pengumpulan Capstone."""
+"""Generator berkas PDF akademik monokrom rata kiri (align=L) yang rapi."""
 
 import json
 from pathlib import Path
@@ -59,7 +59,7 @@ class AcademicPDF(FPDF):
         self.set_font(self.font_family_name, "", 8.5)
         self.set_text_color(95, 95, 95)
         self.cell(0, 5.5, f"{self.doc_title} - {NAMA_LENGKAP} ({NIM})", align="R", new_x="LMARGIN", new_y="NEXT")
-        self.set_draw_color(180, 180, 180)
+        self.set_draw_color(185, 185, 185)
         self.line(15, self.get_y(), 195, self.get_y())
         self.ln(4)
         self.set_text_color(17, 17, 17)
@@ -76,18 +76,18 @@ def _draw_academic_title(pdf: AcademicPDF, title: str, subtitle: str) -> None:
     pdf.set_xy(15, 16)
     pdf.set_font(fam, "B", 14)
     pdf.set_text_color(17, 17, 17)
-    pdf.multi_cell(180, 6.5, title, new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(180, 6.5, title, align="L", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_x(15)
-    pdf.set_font(fam, "", 10)
+    pdf.set_font(fam, "", 9.8)
     pdf.set_text_color(60, 60, 60)
-    pdf.multi_cell(180, 5.5, subtitle, new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(180, 5.2, subtitle, align="L", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(1.5)
     pdf.set_x(15)
     pdf.set_font(fam, "", 9.5)
     pdf.set_text_color(40, 40, 40)
-    pdf.cell(180, 5, f"{NAMA_LENGKAP} ({NIM}) | {PRODI_KAMPUS}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(180, 5, f"{NAMA_LENGKAP} ({NIM}) | {PRODI_KAMPUS}", align="L", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(2)
     pdf.set_draw_color(30, 30, 30)
@@ -108,20 +108,39 @@ def _parse_table_row(line: str) -> List[str]:
     return [_clean_text(p) for p in parts]
 
 
-def _compute_col_widths(rows: List[List[str]], usable_w: float = 180.0) -> List[float]:
+def _compute_col_widths(pdf: AcademicPDF, rows: List[List[str]], usable_w: float = 180.0) -> List[float]:
+    fam = pdf.font_family_name
     num_cols = max(len(r) for r in rows)
-    max_lens = [6] * num_cols
-    for row in rows:
-        for idx, cell in enumerate(row):
-            longest_word = max((len(w) for w in cell.split()), default=0)
-            target_len = max(min(len(cell), 36), longest_word + 3)
-            max_lens[idx] = max(max_lens[idx], target_len)
-    total = sum(max_lens) or 1
-    widths = [usable_w * (l / total) for l in max_lens]
-    min_w = 13.0
-    adjusted = [max(min_w, w) for w in widths]
-    scale = usable_w / sum(adjusted)
-    return [w * scale for w in adjusted]
+    min_widths = [10.0] * num_cols
+    pref_widths = [14.0] * num_cols
+
+    for r_idx, row in enumerate(rows):
+        pdf.set_font(fam, "B" if r_idx == 0 else "", 8.2)
+        for c_idx, cell in enumerate(row):
+            # Pastikan kata terpanjang di header/kode pendek tidak pernah terpotong
+            words = cell.split()
+            max_word_w = max((pdf.get_string_width(w) for w in words), default=0.0)
+            if r_idx == 0 or len(cell) <= 12:
+                min_widths[c_idx] = max(min_widths[c_idx], max_word_w + 3.5)
+            cell_w = min(pdf.get_string_width(cell) + 4.0, 72.0)
+            pref_widths[c_idx] = max(pref_widths[c_idx], min_widths[c_idx], cell_w)
+
+    # Distribusikan sisa lebar proporsional sambil menjaga minimum
+    total_pref = sum(pref_widths) or 1.0
+    if total_pref <= usable_w:
+        extra = usable_w - total_pref
+        return [pw + extra * (pw / total_pref) for pw in pref_widths]
+
+    # Jika melebihi usable_w, kunci min_widths dan skalakan kelebihan di atas min_widths
+    total_min = sum(min_widths)
+    if total_min >= usable_w:
+        scale = usable_w / total_min
+        return [mw * scale for mw in min_widths]
+
+    rem_avail = usable_w - total_min
+    excess = [max(0.0, pw - mw) for pw, mw in zip(pref_widths, min_widths)]
+    total_excess = sum(excess) or 1.0
+    return [mw + rem_avail * (ex / total_excess) for mw, ex in zip(min_widths, excess)]
 
 
 def _render_pdf_table(pdf: AcademicPDF, rows: List[List[str]]) -> None:
@@ -129,12 +148,12 @@ def _render_pdf_table(pdf: AcademicPDF, rows: List[List[str]]) -> None:
         return
     fam = pdf.font_family_name
     num_cols = max(len(r) for r in rows)
-    col_widths = _compute_col_widths(rows, 180.0)
+    col_widths = _compute_col_widths(pdf, rows, 180.0)
 
     for r_idx, row in enumerate(rows):
         padded = row + [""] * (num_cols - len(row))
         is_header = r_idx == 0
-        pdf.set_font(fam, "B" if is_header else "", 8.3)
+        pdf.set_font(fam, "B" if is_header else "", 8.2)
         if is_header:
             pdf.set_fill_color(238, 238, 238)
             pdf.set_text_color(17, 17, 17)
@@ -145,9 +164,9 @@ def _render_pdf_table(pdf: AcademicPDF, rows: List[List[str]]) -> None:
         line_h = 4.4
         max_lines = 1
         for c_idx, cell_txt in enumerate(padded):
-            lines = pdf.multi_cell(col_widths[c_idx] - 2, line_h, cell_txt, dry_run=True, output="LINES")
+            lines = pdf.multi_cell(col_widths[c_idx] - 2.4, line_h, cell_txt, align="L", dry_run=True, output="LINES")
             max_lines = max(max_lines, len(lines))
-        row_h = max(6.5, max_lines * line_h + 2)
+        row_h = max(6.5, max_lines * line_h + 2.2)
 
         if pdf.get_y() + row_h > 274:
             pdf.add_page()
@@ -157,10 +176,10 @@ def _render_pdf_table(pdf: AcademicPDF, rows: List[List[str]]) -> None:
         for c_idx, cell_txt in enumerate(padded):
             cw = col_widths[c_idx]
             pdf.set_xy(x, y_start)
-            pdf.set_draw_color(170, 170, 170)
+            pdf.set_draw_color(175, 175, 175)
             pdf.rect(x, y_start, cw, row_h, style="DF")
-            pdf.set_xy(x + 1, y_start + 1)
-            pdf.multi_cell(cw - 2, line_h, cell_txt)
+            pdf.set_xy(x + 1.2, y_start + 1.1)
+            pdf.multi_cell(cw - 2.4, line_h, cell_txt, align="L")
             x += cw
 
         pdf.set_xy(15.0, y_start + row_h)
@@ -195,19 +214,19 @@ def _render_markdown_body(pdf: AcademicPDF, md_text: str) -> None:
         if clean.startswith("# "):
             pdf.set_font(fam, "B", 12.5)
             pdf.set_x(15)
-            pdf.multi_cell(180, 6.5, clean[2:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(180, 6.5, clean[2:].strip(), align="L", new_x="LMARGIN", new_y="NEXT")
             pdf.ln(1.5)
         elif clean.startswith("## "):
             pdf.ln(2)
             pdf.set_font(fam, "B", 11)
             pdf.set_x(15)
-            pdf.multi_cell(180, 6, clean[3:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(180, 6, clean[3:].strip(), align="L", new_x="LMARGIN", new_y="NEXT")
             pdf.ln(1)
         elif clean.startswith("### "):
             pdf.ln(1)
             pdf.set_font(fam, "B", 10)
             pdf.set_x(15)
-            pdf.multi_cell(180, 5.5, clean[4:].strip(), new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(180, 5.5, clean[4:].strip(), align="L", new_x="LMARGIN", new_y="NEXT")
         elif stripped == "---":
             pdf.ln(1.5)
             pdf.set_draw_color(200, 200, 200)
@@ -218,11 +237,11 @@ def _render_markdown_body(pdf: AcademicPDF, md_text: str) -> None:
             bullet_txt = "•  " + clean.lstrip()[2:].strip()
             pdf.set_font(fam, "", 9.8)
             pdf.set_x(17 + indent)
-            pdf.multi_cell(178 - indent, 5.2, bullet_txt, new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(178 - indent, 5.2, bullet_txt, align="L", new_x="LMARGIN", new_y="NEXT")
         else:
             pdf.set_font(fam, "", 9.8)
             pdf.set_x(15)
-            pdf.multi_cell(180, 5.2, clean, new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(180, 5.2, clean, align="L", new_x="LMARGIN", new_y="NEXT")
         i += 1
 
 
@@ -233,7 +252,7 @@ def build_laporan_pdf() -> None:
     _draw_academic_title(
         pdf,
         "Laporan Teknis Capstone Project",
-        "SiTriage Layanan Akademik: Sistem Triase Tiket dan Penyusunan Draf Layanan Mahasiswa Berbasis Generative AI",
+        "SiTriage Layanan Akademik: Triase Tiket dan Draf Layanan Mahasiswa Berbasis Generative AI",
     )
     laporan = (ROOT / "docs" / "laporan.md").read_text(encoding="utf-8")
     body = "\n".join(laporan.splitlines()[4:])
@@ -291,16 +310,6 @@ def build_bukti_komponen_pdf() -> None:
 
 
 def main() -> None:
-    # Hapus hanya 3 file PDF lama yang digantikan, biarkan SlideShowcase milik pengguna tetap utuh
-    for old_name in (
-        f"{NIM}_AryaAlqadi_LaporanTeknis.pdf",
-        f"{NIM}_AryaAlqadi_Tautan.pdf",
-        f"{NIM}_AryaAlqadi_BuktiKomponenWajib.pdf",
-    ):
-        p = OUT_DIR / old_name
-        if p.exists():
-            p.unlink()
-
     build_laporan_pdf()
     build_tautan_pdf()
     build_bukti_komponen_pdf()
